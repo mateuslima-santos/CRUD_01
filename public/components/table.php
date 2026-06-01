@@ -9,14 +9,16 @@
     </tr>
 
     <?php
-    
+    // Consulta todos os registros da tabela para exibição na interface.
     $sqlTodosUsuarios = "SELECT * FROM usuarios";
 
+    // Executa a consulta usando a conexão recebida da página principal.
     $resultadoTodosUsuarios = $conn->query($sqlTodosUsuarios);
 
+    // Percorre cada linha retornada e monta uma linha da tabela HTML.
     while($linha = $resultadoTodosUsuarios->fetch_assoc()){
 
-    // o fetch assoc
+    // O fetch_assoc transforma o resultado em um array associativo.
 
         echo "  <tr>
                     <td>". $linha['id'] . "</td>
