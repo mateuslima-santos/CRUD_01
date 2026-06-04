@@ -11,6 +11,12 @@ if(!isset($_SESSION["usuario"])){
 // Reutiliza a conexão com o banco para cadastrar e listar usuários.
 include("../infra/db/connect.php");
 
+// Armazena e exibe mensagens relacionadas à exclusão de usuários.
+if(isset($_SESSION["mensagem_exclusao"])){
+    $mensagemExclusao = $_SESSION["mensagem_exclusao"];
+    unset($_SESSION["mensagem_exclusao"]);
+}
+
 // Trata o envio do formulário de cadastro de um novo usuário.
 if($_SERVER["REQUEST_METHOD"] == "POST"){
     // Recebe os dados informados no formulário.
@@ -45,6 +51,12 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
 
     <hr>
     <h4>Cadastro de Novo Usuário.</h4>
+    <?php
+        // Mostra o retorno da última tentativa de exclusão, caso exista.
+        if(isset($mensagemExclusao)){
+            echo "<p>$mensagemExclusao</p>";
+        }
+    ?>
     <!-- Formulário usado para inserir novos usuários no banco. -->
     <form method="POST">
         <label>Usuário:</label>

@@ -11,9 +11,6 @@
     // Interrompe a execução caso a conexão não seja estabelecida.
     if($conn->connect_error){
         die("Erro na conexão!");
-    }else{
-        // Mensagem auxiliar para confirmar a conexão durante a navegação.
-        echo "<script>console.log('Banco conectado com sucesso!')</script>";
-    };
+    }
 
 ?>

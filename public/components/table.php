@@ -6,6 +6,7 @@
         <th>ID</th>
         <th>Usuário</th>
         <th>Senha</th>
+        <th>Ações</th>
     </tr>
 
     <?php
@@ -24,6 +25,12 @@
                     <td>". $linha['id'] . "</td>
                     <td>". $linha['usuario'] . "</td>
                     <td>". $linha['senha'] . "</td>
+                    <td>
+                        <form method='POST' action='delete_user.php' onsubmit=\"return confirm('Tem certeza de que deseja excluir este usuário?');\">
+                            <input type='hidden' name='id' value='". $linha['id'] . "'>
+                            <button type='submit'>Excluir</button>
+                        </form>
+                    </td>
                 </tr>
         ";
 
