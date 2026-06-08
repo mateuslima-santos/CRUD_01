@@ -1,35 +1,45 @@
 <?php
-// Inicia a sessão para preservar a proteção das rotas internas.
-session_start();
+require_once __DIR__ . '/components/bootstrap.php';
+require_once __DIR__ . '/components/auth_guard.php';
 
-// Impede a exclusão caso o usuário não esteja autenticado.
-if(!isset($_SESSION["usuario"])){
-    header("Location: ../index.php");
+// Garante que a exclusão só seja executada a partir da tela de confirmação.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    flash_add('error', 'Use a tela de confirmação para excluir um usuário.');
+    header('Location: home.php');
     exit();
 }
 
-// Reaproveita a conexão com o banco de dados.
-include("../infra/db/connect.php");
+$idUsuario = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
-// Aceita apenas requisições do tipo POST para reduzir exclusões acidentais.
-if($_SERVER["REQUEST_METHOD"] === "POST"){
-    // Converte o identificador recebido para inteiro antes de montar a consulta.
-    $idUsuario = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-
-    if($idUsuario){
-        // Remove o usuário selecionado da tabela.
-        $sql = "DELETE FROM usuarios WHERE id = $idUsuario";
-
-        if($conn->query($sql) === TRUE){
-            $_SESSION["mensagem_exclusao"] = "Usuário excluído com sucesso.";
-        }else{
-            $_SESSION["mensagem_exclusao"] = "Não foi possível excluir o usuário.";
-        }
-    }else{
-        $_SESSION["mensagem_exclusao"] = "Identificador inválido para exclusão.";
-    }
+if (!$idUsuario) {
+    flash_add('error', 'Não foi possível identificar o usuário selecionado.');
+    header('Location: home.php');
+    exit();
 }
 
-// Retorna para a área interna após a tentativa de exclusão.
-header("Location: home.php");
+$stmtVerificacao = $conn->prepare('SELECT id FROM usuarios WHERE id = ? LIMIT 1');
+$stmtVerificacao->bind_param('i', $idUsuario);
+$stmtVerificacao->execute();
+$resultadoVerificacao = $stmtVerificacao->get_result();
+$usuarioEncontrado = $resultadoVerificacao->fetch_assoc();
+$stmtVerificacao->close();
+
+if (!$usuarioEncontrado) {
+    flash_add('error', 'O usuário informado não foi encontrado.');
+    header('Location: home.php');
+    exit();
+}
+
+$stmtExclusao = $conn->prepare('DELETE FROM usuarios WHERE id = ?');
+$stmtExclusao->bind_param('i', $idUsuario);
+
+if ($stmtExclusao->execute()) {
+    flash_add('success', 'Usuário excluído com sucesso.');
+} else {
+    flash_add('error', 'Não foi possível excluir o usuário no momento.');
+}
+
+$stmtExclusao->close();
+
+header('Location: home.php');
 exit();

@@ -1,62 +1,72 @@
 <?php
-    // Inicia a sessão para permitir o controle de autenticação entre as páginas.
-    session_start();
+require_once __DIR__ . '/public/components/bootstrap.php';
 
-    // Carrega a conexão com o banco de dados usada na validação do login.
-    include("infra/db/connect.php");
+// Se o usuário já estiver autenticado, a tela de login não precisa ser exibida.
+if (isset($_SESSION['usuario'])) {
+    header('Location: public/home.php');
+    exit();
+}
 
-    // Trata o envio do formulário de login.
-    if($_SERVER['REQUEST_METHOD'] == "POST"){
+// Processa a tentativa de autenticação enviada pelo formulário.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $usuario = trim($_POST['usuario'] ?? '');
+    $senha = $_POST['senha'] ?? '';
 
-        // Recebe os dados digitados pelo usuário no formulário.
-        $usuario = $_POST["usuario"];
-        $senha = $_POST["senha"];
-        
-        // Consulta o banco para verificar se existe um registro com as credenciais informadas.
-        $sql = "SELECT * FROM usuarios WHERE usuario = '$usuario' AND senha = '$senha'";
-
-        $resultado = $conn->query($sql);
-
-        // Se encontrar ao menos um registro, o usuário é autenticado e redirecionado para a área interna.
-        if ($resultado->num_rows > 0){
-            $_SESSION["usuario"] = $usuario;
-            header("Location: public/home.php");
-            exit();
-        }else{
-            // Mensagem exibida quando as credenciais não correspondem a nenhum usuário cadastrado.
-            $erro = "Usuário ou senha inválidos!";
-        }
+    if ($usuario === '' || $senha === '') {
+        flash_add('error', 'Preencha usuário e senha para entrar no sistema.');
+        header('Location: index.php');
+        exit();
     }
+
+    $stmt = $conn->prepare('SELECT id, usuario, senha FROM usuarios WHERE usuario = ? LIMIT 1');
+    $stmt->bind_param('s', $usuario);
+    $stmt->execute();
+    $resultado = $stmt->get_result();
+    $usuarioEncontrado = $resultado->fetch_assoc();
+    $stmt->close();
+
+    $senhaValida = $usuarioEncontrado && (
+        password_verify($senha, $usuarioEncontrado['senha']) ||
+        hash_equals($usuarioEncontrado['senha'], $senha)
+    );
+
+    if ($senhaValida) {
+        $_SESSION['usuario'] = $usuarioEncontrado['usuario'];
+        flash_add('success', 'Acesso liberado. Bem-vindo ao sistema.');
+        header('Location: public/home.php');
+        exit();
+    }
+
+    flash_add('error', 'Usuário ou senha inválidos. Confira os dados e tente novamente.');
+    header('Location: index.php');
+    exit();
+}
+
+$pageTitle = 'Acesso ao sistema';
+$pageHeading = 'Sistema de Login Simples';
+$pageLead = 'Entre com suas credenciais para acessar a área administrativa.';
+$assetPrefix = 'public';
+include __DIR__ . '/public/components/page-header.php';
 ?>
 
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-</head>
-<body>
-    <h1>Sistema de Login Simples</h1>
+<section class="panel" style="max-width: 520px;">
+    <?php echo flash_render(); ?>
 
-    <!-- Formulário responsável por enviar as credenciais para validação. -->
-    <form method="POST">
-        <label>Usuário:</label>
-        <input type="text" name="usuario">
-        <br>
-        <label>Senha:</label>
-        <input type="password" name="senha">
-        <br>
-        <?php
-            // Exibe a mensagem de erro quando o login falha.
-            if(isset($erro)){
-                echo $erro;
-            };
+    <form method="POST" class="form-grid">
+        <div class="field">
+            <label for="usuario">Usuário</label>
+            <input type="text" id="usuario" name="usuario" autocomplete="username" required>
+        </div>
 
-            // Variável reservada para informar falhas de autenticação ao usuário.
-        ?>
-        <br>
-        <button type="submit">Entrar</button>
+        <div class="field">
+            <label for="senha">Senha</label>
+            <input type="password" id="senha" name="senha" autocomplete="current-password" required>
+        </div>
+
+        <div class="actions-row">
+            <button class="button button-primary" type="submit">Entrar</button>
+        </div>
     </form>
+</section>
 
-</body>
-</html>
+<?php include __DIR__ . '/public/components/page-footer.php'; ?>

@@ -1,44 +1,64 @@
-<h4>Usuários Cadastrados</h4>
+<?php
+// Evita aviso caso o componente seja reutilizado sem filtro de busca.
+$filtroBusca = $filtroBusca ?? '';
 
-<table border="1" cellpadding="3">
+// Monta a consulta da tabela com filtro opcional por nome de usuário.
+$sqlUsuarios = 'SELECT id, usuario FROM usuarios';
+$parametroBusca = '';
 
-    <tr>
-        <th>ID</th>
-        <th>Usuário</th>
-        <th>Senha</th>
-        <th>Ações</th>
-    </tr>
+if (!empty($filtroBusca)) {
+    $sqlUsuarios .= ' WHERE usuario LIKE ?';
+    $parametroBusca = '%' . $filtroBusca . '%';
+}
 
-    <?php
-    // Consulta todos os registros da tabela para exibição na interface.
-    $sqlTodosUsuarios = "SELECT * FROM usuarios";
+$sqlUsuarios .= ' ORDER BY usuario ASC, id ASC';
 
-    // Executa a consulta usando a conexão recebida da página principal.
-    $resultadoTodosUsuarios = $conn->query($sqlTodosUsuarios);
+$stmtUsuarios = $conn->prepare($sqlUsuarios);
 
-    // Percorre cada linha retornada e monta uma linha da tabela HTML.
-    while($linha = $resultadoTodosUsuarios->fetch_assoc()){
+if ($parametroBusca !== '') {
+    $stmtUsuarios->bind_param('s', $parametroBusca);
+}
 
-    // O fetch_assoc transforma o resultado em um array associativo.
+$stmtUsuarios->execute();
+$resultadoUsuarios = $stmtUsuarios->get_result();
+?>
 
-        echo "  <tr>
-                    <td>". $linha['id'] . "</td>
-                    <td>". $linha['usuario'] . "</td>
-                    <td>". $linha['senha'] . "</td>
-                    <td>
-                        <form method='POST' action='delete_user.php' onsubmit=\"return confirm('Tem certeza de que deseja excluir este usuário?');\">
-                            <input type='hidden' name='id' value='". $linha['id'] . "'>
-                            <button type='submit'>Excluir</button>
-                        </form>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Usuário</th>
+                <th>Senha</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if ($resultadoUsuarios->num_rows === 0): ?>
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">Nenhum usuário encontrado para o filtro informado.</div>
                     </td>
                 </tr>
-        ";
+            <?php endif; ?>
 
-    }
-    
-    ?>
+            <?php while ($linha = $resultadoUsuarios->fetch_assoc()): ?>
+                <tr>
+                    <td><?php echo htmlspecialchars((string) $linha['id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><?php echo htmlspecialchars($linha['usuario'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><span class="password-mask">Oculta</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <a class="button button-danger" href="excluir.php?id=<?php echo urlencode((string) $linha['id']); ?>">Excluir</a>
+                            <a class="button button-secondary" href="editar.php?id=<?php echo urlencode((string) $linha['id']); ?>">Editar</a>
+                        </div>
+                    </td>
+                </tr>
+            <?php endwhile; ?>
+        </tbody>
+    </table>
+</div>
 
-    
-
-
-</table>
+<?php
+$stmtUsuarios->close();
+?>

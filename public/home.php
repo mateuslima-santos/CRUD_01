@@ -1,87 +1,120 @@
 <?php
-// Inicia a sessão para verificar se o usuário já está autenticado.
-session_start();
+require_once __DIR__ . '/components/bootstrap.php';
+require_once __DIR__ . '/components/auth_guard.php';
 
-// Bloqueia o acesso direto quando não há sessão ativa.
-if(!isset($_SESSION["usuario"])){
-    header("Location: ../index.php");
+// Processa o cadastro de um novo usuário.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $novoUsuario = trim($_POST['usuario'] ?? '');
+    $novaSenha = $_POST['senha'] ?? '';
+    $confirmarSenha = $_POST['confirmar_senha'] ?? '';
+
+    if ($novoUsuario === '' || $novaSenha === '' || $confirmarSenha === '') {
+        flash_add('error', 'Preencha todos os campos para cadastrar um novo usuário.');
+        header('Location: home.php');
+        exit();
+    }
+
+    if (strlen($novoUsuario) < 3) {
+        flash_add('error', 'O nome do usuário deve ter pelo menos 3 caracteres.');
+        header('Location: home.php');
+        exit();
+    }
+
+    if ($novaSenha !== $confirmarSenha) {
+        flash_add('error', 'A confirmação de senha não confere.');
+        header('Location: home.php');
+        exit();
+    }
+
+    $stmtDuplicado = $conn->prepare('SELECT id FROM usuarios WHERE usuario = ? LIMIT 1');
+    $stmtDuplicado->bind_param('s', $novoUsuario);
+    $stmtDuplicado->execute();
+    $resultadoDuplicado = $stmtDuplicado->get_result();
+    $usuarioDuplicado = $resultadoDuplicado->fetch_assoc();
+    $stmtDuplicado->close();
+
+    if ($usuarioDuplicado) {
+        flash_add('error', 'Já existe um usuário cadastrado com esse nome.');
+        header('Location: home.php');
+        exit();
+    }
+
+    $senhaHash = password_hash($novaSenha, PASSWORD_DEFAULT);
+    $stmtInsercao = $conn->prepare('INSERT INTO usuarios (usuario, senha) VALUES (?, ?)');
+    $stmtInsercao->bind_param('ss', $novoUsuario, $senhaHash);
+
+    if ($stmtInsercao->execute()) {
+        flash_add('success', 'Usuário cadastrado com sucesso.');
+    } else {
+        flash_add('error', 'Não foi possível cadastrar o usuário.');
+    }
+
+    $stmtInsercao->close();
+    header('Location: home.php');
     exit();
 }
 
-// Reutiliza a conexão com o banco para cadastrar e listar usuários.
-include("../infra/db/connect.php");
-
-// Armazena e exibe mensagens relacionadas à exclusão de usuários.
-if(isset($_SESSION["mensagem_exclusao"])){
-    $mensagemExclusao = $_SESSION["mensagem_exclusao"];
-    unset($_SESSION["mensagem_exclusao"]);
-}
-
-// Trata o envio do formulário de cadastro de um novo usuário.
-if($_SERVER["REQUEST_METHOD"] == "POST"){
-    // Recebe os dados informados no formulário.
-    $novoUsuario = $_POST['usuario'];
-    $novaSenha = $_POST['senha'];
-
-    // Monta o comando SQL de inserção dos novos dados.
-    $sql = "INSERT INTO usuarios (usuario,senha) 
-    VALUES ('$novoUsuario','$novaSenha')";  
-
-    // Informa ao usuário se o cadastro foi gravado com sucesso.
-    if($conn->query($sql) === TRUE){
-        echo "<script> alert('Usuário cadastrado com sucesso!')</script>";
-    }else{
-        echo "<script> alert('Erro ao cadastrar')</script>";
-    }
-
-};
-
+$filtroBusca = trim($_GET['q'] ?? '');
+$pageTitle = 'Área administrativa';
+$pageHeading = 'Área interna do sistema';
+$pageLead = 'Cadastre, pesquise, edite e exclua usuários com ajuda dos componentes reutilizáveis.';
+$assetPrefix = '.';
+$showUserBar = true;
+include __DIR__ . '/components/page-header.php';
 ?>
 
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home</title>
-</head>
-<body>
-    <!-- Exibe o nome do usuário autenticado na área interna do sistema. -->
-    <h3>Bem-Vindo! <?php echo $_SESSION["usuario"]; ?></h3>
-    <a href="logout.php"> Sair</a>
+<?php echo flash_render(); ?>
 
-    <hr>
-    <h4>Cadastro de Novo Usuário.</h4>
-    <?php
-        // Mostra o retorno da última tentativa de exclusão, caso exista.
-        if(isset($mensagemExclusao)){
-            echo "<p>$mensagemExclusao</p>";
-        }
-    ?>
-    <!-- Formulário usado para inserir novos usuários no banco. -->
-    <form method="POST">
-        <label>Usuário:</label>
-        <input type="text" name="usuario">
-        <br>
-        <label>Senha:</label>
-        <input type="password" name="senha">
-        <br>
-        <?php
-            // Campo reservado para exibir mensagens de validação, caso existam.
-            if(isset($erro)){
-                echo $erro;
-            };
-        ?>
-        <br>
-        <button type="submit">Cadastrar</button>
-    </form>
-    <hr>
-    <?php
-    // Inclui o componente responsável por listar os usuários cadastrados.
-    include("components/table.php");
+<div class="panel-grid">
+    <section class="panel">
+        <h2>Novo usuário</h2>
+        <p class="lead">Use este formulário para cadastrar um novo acesso com senha confirmada e validação de duplicidade.</p>
 
-    ?>
+        <form method="POST" class="form-grid">
+            <div class="field">
+                <label for="usuario">Usuário</label>
+                <input type="text" id="usuario" name="usuario" required minlength="3" autocomplete="username">
+            </div>
 
+            <div class="field">
+                <label for="senha">Senha</label>
+                <input type="password" id="senha" name="senha" required minlength="4" autocomplete="new-password">
+            </div>
 
+            <div class="field">
+                <label for="confirmar_senha">Confirmar senha</label>
+                <input type="password" id="confirmar_senha" name="confirmar_senha" required minlength="4" autocomplete="new-password">
+            </div>
 
-</body>
-</html>
+            <div class="actions-row">
+                <button class="button button-primary" type="submit">Cadastrar usuário</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Pesquisa rápida</h2>
+        <p class="lead">Filtre a listagem pelo nome de usuário para localizar registros com mais facilidade.</p>
+
+        <form method="GET" class="form-grid">
+            <div class="field">
+                <label for="q">Buscar usuário</label>
+                <input type="text" id="q" name="q" value="<?php echo htmlspecialchars($filtroBusca, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Digite parte do nome">
+            </div>
+
+            <div class="actions-row">
+                <button class="button button-secondary" type="submit">Pesquisar</button>
+                <a class="button button-ghost" href="home.php">Limpar filtro</a>
+            </div>
+        </form>
+    </section>
+</div>
+
+<section class="table-card">
+    <h2>Usuários cadastrados</h2>
+    <p class="lead">A senha fica oculta na listagem para evitar exposição desnecessária de dados sensíveis.</p>
+
+    <?php include __DIR__ . '/components/table.php'; ?>
+</section>
+
+<?php include __DIR__ . '/components/page-footer.php'; ?>
