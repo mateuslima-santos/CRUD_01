@@ -1,9 +1,5 @@
 # CRUD_01 - Sistema de Login Simples
 
-## Nome do projeto
-
-CRUD_01 - Sistema de Login Simples
-
 ## Objetivo do sistema
 
 O objetivo deste projeto é demonstrar um fluxo didático de autenticação, cadastro, pesquisa, edição e exclusão de usuários em PHP com MySQL, utilizando componentes reutilizáveis para tornar o código mais organizado e fácil de manter.
