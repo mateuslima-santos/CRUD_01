@@ -1,132 +1,144 @@
 # CRUD_01 - Sistema de Login Simples
 
-## Objetivo da aplicação
+## Nome do projeto
 
-Este projeto apresenta um sistema web simples em PHP com autenticação por sessão, cadastro de novos usuários, listagem dos registros salvos no banco de dados e exclusão de usuários cadastrados.
+CRUD_01 - Sistema de Login Simples
+
+## Objetivo do sistema
+
+O objetivo deste projeto é demonstrar um fluxo didático de autenticação, cadastro, pesquisa, edição e exclusão de usuários em PHP com MySQL, utilizando componentes reutilizáveis para tornar o código mais organizado e fácil de manter.
 
 ## Tecnologias utilizadas
 
 - PHP
 - MySQL
-- HTML
-- SQL
 - MySQLi
+- HTML
+- CSS
+- SQL
 - Sessões do PHP
 
-## Estrutura básica dos arquivos
+## Estrutura das pastas
 
-- `index.php`: tela de login e validação inicial do usuário.
-- `infra/db/connect.php`: configuração e abertura da conexão com o banco de dados.
-- `infra/db/script.sql`: criação do banco, da tabela `usuarios` e inserção do usuário inicial.
-- `public/home.php`: área interna acessível após o login, com cadastro de novos usuários e mensagens de retorno da exclusão.
-- `public/logout.php`: encerramento da sessão e retorno para a tela de login.
-- `public/delete_user.php`: rotina responsável por excluir um usuário existente.
-- `public/components/table.php`: componente responsável por listar os usuários cadastrados e oferecer a ação de exclusão.
+- `index.php`: tela de login e validação inicial do acesso.
+- `infra/db/connect.php`: configuração e abertura da conexão com o banco.
+- `infra/db/script.sql`: criação do banco, da tabela `usuarios` e do usuário inicial.
+- `public/home.php`: área interna com cadastro, pesquisa e listagem de usuários.
+- `public/editar.php`: tela de edição de usuário.
+- `public/excluir.php`: tela de confirmação em duas etapas para exclusão.
+- `public/delete_user.php`: execução da exclusão após confirmação.
+- `public/logout.php`: encerramento da sessão.
+- `public/components/bootstrap.php`: inicialização da sessão, conexão com o banco e helpers.
+- `public/components/auth_guard.php`: verificação de acesso autenticado.
+- `public/components/flash.php`: mensagens temporárias de sucesso e erro.
+- `public/components/page-header.php`: cabeçalho padronizado das páginas.
+- `public/components/page-footer.php`: rodapé padronizado das páginas.
+- `public/components/table.php`: listagem dos usuários com ações.
+- `public/assets/css/style.css`: estilização visual do sistema.
 
-## Funcionamento geral do código
+## Funcionalidades do sistema
 
-O fluxo começa em `index.php`, onde o usuário informa `usuario` e `senha`. Os dados são comparados com os registros da tabela `usuarios` por meio de uma consulta SQL. Quando a autenticação é bem-sucedida, a aplicação grava o nome do usuário na sessão e redireciona para `public/home.php`.
+- Login com validação de credenciais.
+- Controle de acesso por sessão nas páginas internas.
+- Cadastro de novos usuários.
+- Validação de campos obrigatórios.
+- Confirmação de senha no cadastro.
+- Verificação de usuário duplicado.
+- Senhas armazenadas com `password_hash`.
+- Listagem de usuários com senha oculta.
+- Pesquisa de usuários por nome.
+- Ordenação automática da listagem.
+- Edição de usuários.
+- Exclusão em duas etapas:
+  - clique em `Excluir`;
+  - tela de confirmação;
+  - remoção definitiva apenas após o POST de confirmação.
+- Mensagens amigáveis de sucesso e erro.
+- Interface com CSS para melhorar a leitura e a organização visual.
 
-Na página `home.php`, o usuário autenticado pode cadastrar novos registros, que são inseridos na mesma tabela do banco. Em seguida, o componente `public/components/table.php` executa uma consulta para exibir todos os usuários cadastrados em forma de tabela.
+## Melhorias implementadas
 
-A exclusão foi adicionada diretamente na listagem. Cada linha da tabela agora exibe um formulário com o identificador do usuário. Ao clicar em "Excluir", o sistema envia uma requisição `POST` para `public/delete_user.php`, valida a sessão, confirma o identificador recebido e executa o comando `DELETE` no banco de dados. Depois disso, o usuário é redirecionado de volta para `home.php` com uma mensagem de retorno.
+- Modularização da sessão, conexão, cabeçalho, rodapé e mensagens.
+- Padronização visual com layout mais limpo e responsivo.
+- Proteção das rotas internas por sessão.
+- Validação de campos obrigatórios no login, cadastro e edição.
+- Confirmação de senha ao cadastrar e editar.
+- Bloqueio de usuário duplicado no cadastro e na edição.
+- Ocultação da senha na listagem.
+- Pesquisa de usuários por nome.
+- Confirmação em duas etapas para exclusão.
+- Uso de consultas preparadas para reduzir riscos de injeção de SQL.
 
-O arquivo `logout.php` encerra a sessão atual e devolve o usuário para a tela de login.
+## Explicação geral do funcionamento
+
+O fluxo começa em `index.php`, onde o usuário informa seu nome e senha. Se os dados forem válidos, a sessão é iniciada e o sistema redireciona para `public/home.php`.
+
+Na área interna, `home.php` permite cadastrar novos usuários e pesquisar os registros já existentes. A listagem é exibida pelo componente `public/components/table.php`, que consulta o banco e apresenta os dados em uma tabela organizada.
+
+Ao clicar em `Excluir`, o sistema abre `public/excluir.php`, que mostra uma tela de confirmação. Apenas depois da confirmação explícita o arquivo `public/delete_user.php` executa a remoção no banco.
+
+O arquivo `public/editar.php` permite alterar o nome do usuário e, se desejado, atualizar a senha também.
 
 ## Como a exclusão foi implementada
 
-A exclusão foi construída em três partes:
+A exclusão foi dividida em duas etapas para evitar remoções acidentais:
 
-1. A tabela passou a exibir uma coluna de ações com um formulário por linha.
-2. A página `public/delete_user.php` recebe o `id` do usuário, valida o valor e executa a remoção.
-3. A página `public/home.php` exibe a mensagem de retorno enviada pela rotina de exclusão.
+1. A listagem envia o usuário selecionado para `public/excluir.php`.
+2. Essa página carrega os dados do registro e apresenta uma confirmação visual.
+3. Somente após o POST de confirmação `public/delete_user.php` executa o `DELETE`.
 
-Trecho principal da ação na tabela:
+Trechos importantes usados na implementação:
 
 ```php
-<form method="POST" action="delete_user.php" onsubmit="return confirm('Tem certeza de que deseja excluir este usuário?');">
-    <input type="hidden" name="id" value="<?php echo $linha['id']; ?>">
-    <button type="submit">Excluir</button>
+$idUsuario = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+```
+
+```php
+<form method="POST" action="delete_user.php" class="actions-row">
+    <input type="hidden" name="id" value="<?php echo htmlspecialchars((string) $usuario['id'], ENT_QUOTES, 'UTF-8'); ?>">
+    <button class="button button-danger" type="submit">Confirmar exclusão</button>
 </form>
 ```
 
-Trecho principal da rotina de exclusão:
-
 ```php
-$idUsuario = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-
-if($idUsuario){
-    $sql = "DELETE FROM usuarios WHERE id = $idUsuario";
-    $conn->query($sql);
-}
+$stmtExclusao = $conn->prepare('DELETE FROM usuarios WHERE id = ?');
 ```
 
 ## Arquivos alterados durante o desenvolvimento
 
-- `public/delete_user.php`
-- `public/components/table.php`
-- `public/home.php`
+- `index.php`
 - `infra/db/connect.php`
-- `README.md`
-
-## Trechos importantes do código utilizados
-
-- `session_start()` para manter o controle de autenticação.
-- `filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT)` para validar o identificador recebido.
-- `DELETE FROM usuarios WHERE id = $idUsuario` para remover o registro desejado.
-- `header("Location: home.php")` para devolver o usuário à listagem após a exclusão.
-- `onsubmit="return confirm(...)"` para reduzir exclusões acidentais.
+- `infra/db/script.sql`
+- `public/home.php`
+- `public/delete_user.php`
+- `public/excluir.php`
+- `public/editar.php`
+- `public/logout.php`
+- `public/components/bootstrap.php`
+- `public/components/auth_guard.php`
+- `public/components/flash.php`
+- `public/components/page-header.php`
+- `public/components/page-footer.php`
+- `public/components/table.php`
+- `public/assets/css/style.css`
 
 ## Dificuldades encontradas e soluções adotadas
 
-- O arquivo de conexão imprimia uma saída de depuração (`console.log`) após conectar ao banco. Isso podia interferir no uso de `header()` na rota de exclusão. A solução foi remover essa saída e deixar a conexão silenciosa.
-- A exclusão precisava preservar a proteção por sessão. Por isso, a nova rota foi protegida com a mesma verificação usada na área interna.
-- Foi necessário usar `POST` em vez de link direto para tornar a ação mais controlada e reduzir exclusões involuntárias.
+- Foi necessário substituir a antiga duplicação de `session_start()`, `include` do banco e cabeçalho HTML por componentes compartilhados.
+- A exclusão não podia ocorrer diretamente ao clicar no botão. A solução foi usar uma tela intermediária de confirmação antes do `DELETE`.
+- A saída de depuração da conexão poderia interferir em redirecionamentos. Ela foi removida e a conexão passou a ficar silenciosa.
+- O cadastro precisava ficar mais seguro. A solução foi usar validação de campos, conferência de senha, verificação de duplicidade e hash de senha.
 
-## Como a funcionalidade poderia ser implementada
+## Instruções para execução do sistema
 
-Se a exclusão precisasse ser recriada em outro ponto da aplicação, a mesma abordagem poderia ser reaproveitada:
-
-- adicionar um botão ou formulário de exclusão na listagem;
-- criar uma rota PHP dedicada para remover o registro;
-- validar a sessão antes de executar a ação;
-- validar o `id` recebido antes de montar a consulta SQL;
-- redirecionar para a área principal após a operação.
-
-## Quais arquivos precisariam ser modificados
-
-- `public/components/table.php`
-- `public/delete_user.php`
-- `public/home.php`
-- `infra/db/connect.php`, caso houvesse qualquer saída antes de `header()`
-- `README.md`, para registrar a nova funcionalidade
-
-## Qual seria a lógica necessária para realizar a exclusão
-
-1. O usuário clica no botão de exclusão na tabela.
-2. O formulário envia o `id` do registro por `POST`.
-3. A página de exclusão confirma se o usuário está autenticado.
-4. O `id` é validado como número inteiro.
-5. O comando `DELETE` é executado no banco.
-6. O sistema salva uma mensagem de retorno e redireciona para a listagem.
-
-## Pesquisas, testes e tentativas realizadas
-
-- Foi feita a análise da estrutura existente para localizar o melhor ponto de integração da nova ação.
-- Foi testada a ideia de reutilizar o componente de tabela para incluir a coluna de ações.
-- Foi criada uma rota dedicada para evitar misturar a lógica de exclusão com o cadastro.
-- Foram executadas verificações de sintaxe com `C:\xampp\php\php.exe -l` nos arquivos alterados.
-- Durante a implementação, identificou-se que qualquer saída anterior ao `header()` poderia prejudicar o redirecionamento. Isso levou ao ajuste do arquivo de conexão.
-
-## Principais aprendizados obtidos durante a análise
-
-- Uso de sessões para controlar acesso a páginas restritas.
-- Estrutura básica de um fluxo de login com PHP e MySQL.
-- Reutilização de arquivos de conexão para centralizar o acesso ao banco.
-- Separação de responsabilidades entre página principal, componentes e infraestrutura.
-- Entendimento do papel de consultas SQL em operações de inserção, listagem e exclusão.
-- Importância de manter comentários e documentação em português claro e correto.
+1. Abra o XAMPP e inicie o serviço do MySQL.
+2. Importe ou execute o arquivo `infra/db/script.sql` no banco `sistema_simples_m1`.
+3. Confirme se o usuário e a senha do banco em `infra/db/connect.php` estão corretos para o seu ambiente local.
+4. Acesse o projeto pelo navegador em `http://localhost/atividades/CRUD_01/index.php`.
+5. Faça login com:
+   - usuário: `admin`
+   - senha: `123`
 
 ## Observação
 
-Este projeto é intencionalmente simples e didático. Ele serve como base de estudo para entender autenticação, cadastro, listagem e exclusão de dados, sem incluir camadas adicionais de segurança ou validação avançada.
+Este projeto é didático e foi organizado para facilitar leitura, manutenção e estudo. Ele pode servir como base para evoluções futuras, como paginação, filtros mais avançados, proteção CSRF e tratamento de erros mais completo.
